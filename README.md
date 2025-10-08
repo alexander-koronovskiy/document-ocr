@@ -128,35 +128,57 @@ curl -X POST "http://localhost:8000/search" \
 
 ### Запуск тестов
 
-#### Простые тесты (работают всегда)
+#### Стабильные тесты (всегда работают)
 ```bash
-python -m pytest tests/test_simple.py -v
+# Простые тесты + тестовые модели
+python -m pytest tests/test_simple.py tests/test_test_models.py -v
+
+# Исключить ML-зависимые тесты
+python -m pytest tests -v -k "not ml_service and not tasks"
 ```
 
-#### Все тесты (требует исправления NumPy)
+#### Полный запуск в виртуальном окружении
 ```bash
-# Вариант 1: Docker (рекомендуется)
-docker-compose run --rm api python -m pytest tests/ -v
+# 1. Создать и активировать venv
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1  # PowerShell
+# source .venv/bin/activate    # Linux/Mac
 
-# Вариант 2: Исправление зависимостей
-pip install "numpy<2.0" opencv-python==4.8.1.78
+# 2. Установить зависимости
+pip install -r requirements.txt
+
+# 3. Исправить конфликт NumPy/OpenCV
+pip install --upgrade --no-deps numpy==1.26.4 opencv-python==4.8.1.78
+
+# 4. Запустить все тесты
 python -m pytest tests/ -v
 ```
 
-#### Тесты с покрытием
+#### Docker (альтернатива)
 ```bash
-python -m pytest tests/ --cov=app --cov-report=html
+docker-compose run --rm api python -m pytest tests/ -v
 ```
 
 ### Структура тестов
 ```
 tests/
-├── test_simple.py           # Простые тесты (5 тестов) ✅
-├── test_models.py           # SQLAlchemy модели (5 тестов)
-├── test_services.py         # Бизнес-логика (6 тестов)
-├── test_api.py              # API эндпоинты (8 тестов)
-├── test_tasks.py            # Celery задачи (4 теста)
-└── test_ml_service.py       # ML сервисы (8 тестов)
+├── test_simple.py           # Базовые тесты (5 тестов) ✅
+├── test_test_models.py      # Тестовые модели SQLite (14 тестов) ✅
+├── test_models.py           # Оригинальные модели (требует PostgreSQL)
+├── test_services.py         # Бизнес-логика (требует исправления async)
+├── test_api.py              # API эндпоинты (требует ML сервисы)
+├── test_tasks.py            # Celery задачи (требует ML сервисы)
+└── test_ml_service.py       # ML сервисы (требует исправления NumPy)
+```
+
+### Статус тестов
+- ✅ **19 тестов проходят** (простые + тестовые модели)
+- ⚠️ **ML тесты требуют исправления** NumPy/OpenCV конфликта
+- ⚠️ **Оригинальные модели** требуют PostgreSQL для TSVECTOR
+
+### Тесты с покрытием
+```bash
+python -m pytest tests/test_simple.py tests/test_test_models.py --cov=app --cov-report=html
 ```
 
 ## 📈 Метрики и мониторинг

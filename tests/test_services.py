@@ -16,7 +16,7 @@ from app.schemas import DocumentCreate, DocumentUpdate, SearchRequest, ContentTy
 class TestDocumentService:
     """Test DocumentService."""
     
-    def test_create_document(self, db_session: Session):
+    async def test_create_document(self, db_session: Session):
         """Test creating a document."""
         service = DocumentService()
         document_data = DocumentCreate(
@@ -34,7 +34,7 @@ class TestDocumentService:
         assert result.tags == {"category": "test"}
         assert result.processing_status == "pending"
     
-    def test_get_document(self, db_session: Session, sample_document: Document):
+    async def test_get_document(self, db_session: Session, sample_document: Document):
         """Test getting a document by ID."""
         service = DocumentService()
         
@@ -44,7 +44,7 @@ class TestDocumentService:
         assert result.doc_id == sample_document.doc_id
         assert result.title == sample_document.title
     
-    def test_get_nonexistent_document(self, db_session: Session):
+    async def test_get_nonexistent_document(self, db_session: Session):
         """Test getting a non-existent document."""
         service = DocumentService()
         
@@ -52,7 +52,7 @@ class TestDocumentService:
         
         assert result is None
     
-    def test_update_document(self, db_session: Session, sample_document: Document):
+    async def test_update_document(self, db_session: Session, sample_document: Document):
         """Test updating a document."""
         service = DocumentService()
         update_data = DocumentUpdate(
@@ -66,7 +66,7 @@ class TestDocumentService:
         assert result.author == "Updated Author"
         assert result.updated_at is not None
     
-    def test_delete_document(self, db_session: Session, sample_document: Document):
+    async def test_delete_document(self, db_session: Session, sample_document: Document):
         """Test deleting a document."""
         service = DocumentService()
         
@@ -80,7 +80,7 @@ class TestDocumentService:
         ).first()
         assert deleted_doc is None
     
-    def test_list_documents(self, db_session: Session):
+    async def test_list_documents(self, db_session: Session):
         """Test listing documents."""
         service = DocumentService()
         
@@ -110,7 +110,7 @@ class TestDocumentService:
         assert len(results) == 1
         assert results[0].content_type == ContentType.DOCUMENT.value
     
-    def test_get_statistics(self, db_session: Session):
+    async def test_get_statistics(self, db_session: Session):
         """Test getting statistics."""
         service = DocumentService()
         
@@ -139,7 +139,7 @@ class TestDocumentService:
 class TestSearchService:
     """Test SearchService."""
     
-    def test_search_documents(self, db_session: Session, sample_page: Page):
+    async def test_search_documents(self, db_session: Session, sample_page: Page):
         """Test searching documents."""
         service = SearchService()
         search_request = SearchRequest(
@@ -152,7 +152,7 @@ class TestSearchService:
         assert total >= 0
         assert isinstance(results, list)
     
-    def test_search_with_filters(self, db_session: Session, sample_document: Document):
+    async def test_search_with_filters(self, db_session: Session, sample_document: Document):
         """Test searching with filters."""
         service = SearchService()
         search_request = SearchRequest(
@@ -167,7 +167,7 @@ class TestSearchService:
         assert total >= 0
         assert isinstance(results, list)
     
-    def test_get_suggestions(self, db_session: Session, sample_document: Document):
+    async def test_get_suggestions(self, db_session: Session, sample_document: Document):
         """Test getting search suggestions."""
         service = SearchService()
         
@@ -209,7 +209,7 @@ class TestFileService:
         assert service._get_task_type(ContentType.VIDEO) == "transcribe"
     
     @patch('app.services.file_service.FileService._start_processing_task')
-    def test_upload_file(self, mock_start_task, db_session: Session, sample_pdf_file: Path):
+    async def test_upload_file(self, mock_start_task, db_session: Session, sample_pdf_file: Path):
         """Test file upload."""
         service = FileService()
         mock_start_task.return_value = "test-task-id"
@@ -251,7 +251,7 @@ class TestFileService:
 class TestTaskService:
     """Test TaskService."""
     
-    def test_get_task(self, db_session: Session, sample_processing_task: ProcessingTask):
+    async def test_get_task(self, db_session: Session, sample_processing_task: ProcessingTask):
         """Test getting a task by ID."""
         service = TaskService()
         
@@ -261,7 +261,7 @@ class TestTaskService:
         assert result.task_id == sample_processing_task.task_id
         assert result.doc_id == sample_processing_task.doc_id
     
-    def test_get_nonexistent_task(self, db_session: Session):
+    async def test_get_nonexistent_task(self, db_session: Session):
         """Test getting a non-existent task."""
         service = TaskService()
         
@@ -269,7 +269,7 @@ class TestTaskService:
         
         assert result is None
     
-    def test_list_tasks(self, db_session: Session, sample_processing_task: ProcessingTask):
+    async def test_list_tasks(self, db_session: Session, sample_processing_task: ProcessingTask):
         """Test listing tasks."""
         service = TaskService()
         
@@ -278,7 +278,7 @@ class TestTaskService:
         assert len(results) >= 1
         assert any(task.task_id == sample_processing_task.task_id for task in results)
     
-    def test_update_task_status(self, db_session: Session, sample_processing_task: ProcessingTask):
+    async def test_update_task_status(self, db_session: Session, sample_processing_task: ProcessingTask):
         """Test updating task status."""
         service = TaskService()
         
@@ -298,7 +298,7 @@ class TestTaskService:
         assert updated_task.status == "running"
         assert updated_task.progress == 50
     
-    def test_get_tasks_by_document(self, db_session: Session, sample_document: Document):
+    async def test_get_tasks_by_document(self, db_session: Session, sample_document: Document):
         """Test getting tasks by document ID."""
         service = TaskService()
         
@@ -330,7 +330,7 @@ class TestHealthService:
     
     @patch('app.services.health_service.engine')
     @patch('redis.Redis')
-    def test_check_health_healthy(self, mock_redis, mock_engine, db_session: Session):
+    async def test_check_health_healthy(self, mock_redis, mock_engine, db_session: Session):
         """Test health check when all services are healthy."""
         service = HealthService()
         
@@ -354,7 +354,7 @@ class TestHealthService:
     
     @patch('app.services.health_service.engine')
     @patch('redis.Redis')
-    def test_check_health_unhealthy(self, mock_redis, mock_engine, db_session: Session):
+    async def test_check_health_unhealthy(self, mock_redis, mock_engine, db_session: Session):
         """Test health check when services are unhealthy."""
         service = HealthService()
         
